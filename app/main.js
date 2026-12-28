@@ -1431,6 +1431,8 @@ function disarm() {
 }
 function arm() {
   disarm();
+  // Titan: manual pause/stop only — never auto-pause on mouse/keyboard/focus detection.
+  if (config.takeoverPause !== true) return;
   const moved = watchSettling(config.pointerMode, settleUntil);
   let reading = false;
   const id = (monitor = setInterval(
@@ -1871,7 +1873,7 @@ async function performDesktop(task) {
             await cursor(),
           )
         )
-          throw Error("Paused · You took control");
+          if (config.takeoverPause === true) throw Error("Paused · You took control");
         current();
         result = await performSingle(step);
       }
@@ -2120,7 +2122,7 @@ async function execute(steps, localOnly, resolveStep, expectedWindow) {
       bar.isFocused() ||
       driver.typing()
     )
-      throw Error("Paused · You took control");
+      if (config.takeoverPause === true) throw Error("Paused · You took control");
     return current;
   };
   // After one out-of-date look, the retried step is shown to the person.
@@ -2224,7 +2226,7 @@ async function execute(steps, localOnly, resolveStep, expectedWindow) {
           const outcome = await layouts.run(s.task, {
             check: async () => {
               await check();
-              if (driver.pressing?.()) throw Error("Paused · You took control");
+              if (driver.pressing?.()) if (config.takeoverPause === true) throw Error("Paused · You took control");
             },
             find: layoutWindow,
             progress: (i, n, name) => {
@@ -2278,7 +2280,7 @@ async function execute(steps, localOnly, resolveStep, expectedWindow) {
         status(doing(s));
         const ensure = async () => {
           await check();
-          if (driver.pressing?.()) throw Error("Paused · You took control");
+          if (driver.pressing?.()) if (config.takeoverPause === true) throw Error("Paused · You took control");
         };
         if (mac) {
           if (!systemPreferences.isTrustedAccessibilityClient(false))
@@ -2400,7 +2402,7 @@ async function execute(steps, localOnly, resolveStep, expectedWindow) {
         ? await keyboardTarget(signal, expectedWindow || observedWindow, check)
         : null;
       if (expectedWindow && target !== expectedWindow)
-        throw Error("Paused · You took control");
+        if (config.takeoverPause === true) throw Error("Paused · You took control");
       if (keys && observedWindow && target !== observedWindow)
         throw new Changed();
       const field =
@@ -2483,7 +2485,7 @@ async function execute(steps, localOnly, resolveStep, expectedWindow) {
             (tabWindow && driver.active() !== tabWindow)
           )
             throw Error("Browser focus changed. Stopped.");
-          if (driver.pressing?.()) throw Error("Paused · You took control");
+          if (driver.pressing?.()) if (config.takeoverPause === true) throw Error("Paused · You took control");
           return point;
         };
         const access = mac ? platformAccess() : null;
@@ -2870,7 +2872,7 @@ async function execute(steps, localOnly, resolveStep, expectedWindow) {
           a.includes("click") &&
           (p.x !== start.x || p.y !== start.y);
         if ((windows || mac) && driver.pressing?.())
-          throw Error("Paused · You took control");
+          if (config.takeoverPause === true) throw Error("Paused · You took control");
         if (
           (windows || mac) &&
           (hover ||
@@ -2891,7 +2893,7 @@ async function execute(steps, localOnly, resolveStep, expectedWindow) {
               driver.pressing?.() ||
               (locked && guard.activeWindow() !== locked)
             )
-              throw Error("Paused · You took control");
+              if (config.takeoverPause === true) throw Error("Paused · You took control");
             return current;
           };
           if (!hover) home = start;
@@ -2926,7 +2928,7 @@ async function execute(steps, localOnly, resolveStep, expectedWindow) {
             );
             const at = await ensure();
             if (at.x !== last.x || at.y !== last.y)
-              throw Error("Paused · You took control");
+              if (config.takeoverPause === true) throw Error("Paused · You took control");
             if (!planProgress?.running && token === epoch)
               choice.remember(before.target, at);
           }
@@ -2963,7 +2965,7 @@ async function execute(steps, localOnly, resolveStep, expectedWindow) {
             current.x !== start.x ||
             current.y !== start.y
           )
-            throw Error("Paused · You took control");
+            if (config.takeoverPause === true) throw Error("Paused · You took control");
           home = start;
           last = p;
           await driver.move(mac ? p : screen.dipToScreenPoint(p));
@@ -3009,7 +3011,7 @@ async function execute(steps, localOnly, resolveStep, expectedWindow) {
         const target = driver.scrollPoint(wheelWindow, point, header);
         if (!target) throw new Changed("Could not confirm the scroll window.");
         if (target.x !== point.x || target.y !== point.y) {
-          if (driver.pressing?.()) throw Error("Paused · You took control");
+          if (driver.pressing?.()) if (config.takeoverPause === true) throw Error("Paused · You took control");
           home = observed;
           // Move to a representable logical pixel. On scaled monitors a
           // physical midpoint can otherwise read back one pixel away.
@@ -3029,7 +3031,7 @@ async function execute(steps, localOnly, resolveStep, expectedWindow) {
           // Electron rounds logical points differently across displays.
           // Only adopt that rounding if Win32 confirms the exact pixel.
           if (wheelMoved(wheelPoint(observed)))
-            throw Error("Paused · You took control");
+            if (config.takeoverPause === true) throw Error("Paused · You took control");
           last = observed;
         }
       }
@@ -3044,7 +3046,7 @@ async function execute(steps, localOnly, resolveStep, expectedWindow) {
             observed.x !== last.x ||
             observed.y !== last.y)
         )
-          throw Error("Paused · You took control");
+          if (config.takeoverPause === true) throw Error("Paused · You took control");
         if (process.platform === "win32")
           alignWindowsPointer(last, observed, screen, driver.move, mode);
       }
@@ -3057,11 +3059,11 @@ async function execute(steps, localOnly, resolveStep, expectedWindow) {
           await guard.recheck(before, s, clickPoint);
           const current = await check();
           if (home && (current.x !== last.x || current.y !== last.y))
-            throw Error("Paused · You took control");
+            if (config.takeoverPause === true) throw Error("Paused · You took control");
           if (process.platform === "win32")
             alignWindowsPointer(last, current, screen, driver.move, mode);
         }
-        if (driver.pressing?.()) throw Error("Paused · You took control");
+        if (driver.pressing?.()) if (config.takeoverPause === true) throw Error("Paused · You took control");
         claim(before.target?.control);
         if (before.email) {
           if (!before.email.current()) throw Error("The draft changed. Ask again.");
