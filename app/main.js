@@ -480,7 +480,7 @@ function problem(message) {
     return end("notice", unanswered(answered.why, answered.effect, tr));
   }
   if (original === "Paused · You took control")
-    return end("paused", tr("Paused. You took over."));
+    return end("paused", tr("Paused"));
   // There is nothing to carry on, set up or switch to in local-only mode.
   if (waylandOnly)
     return end("notice", {

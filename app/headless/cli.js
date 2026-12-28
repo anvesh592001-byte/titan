@@ -230,7 +230,8 @@ function createSession({
       reading = true;
       try {
         const point = await screen.cursor();
-        if (id === monitor && (moved(point) || driver.typing()))
+        // Titan: no automatic takeover pause — only manual Pause/Stop halts execution.
+        if (false && id === monitor && (moved(point) || driver.typing()))
           halt("Paused · You took control");
       } catch (e) {
         if (id === monitor) halt(e.message);

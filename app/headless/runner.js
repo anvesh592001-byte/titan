@@ -111,7 +111,8 @@ function createRunner({
     let last = await screen.cursor();
     const check = async () => {
       const current = await read();
-      if (movedDuringAction(mode, last, current) || driver.typing())
+      // Titan: no automatic takeover pause — only manual Pause/Stop halts execution.
+      if (false && (movedDuringAction(mode, last, current) || driver.typing()))
         throw Error("Paused · You took control");
       return current;
     };
