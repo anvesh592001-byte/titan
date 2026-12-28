@@ -278,6 +278,40 @@ function windows() {
         }
       });
     },
+    hover: (p) =>
+      held.pointerInput(() => {
+        const x = Math.round(p.x),
+          y = Math.round(p.y);
+        if (!move(x, y)) throw Error("Windows could not move the pointer.");
+        const cur = pointerPosition();
+        if (cur.x !== x || cur.y !== y) move(x, y);
+      }),
+    drag(from, to, button = "left") {
+      held.pointerInput(() => {
+        const pauseBuf = new Int32Array(new SharedArrayBuffer(4));
+        const pause = (ms) => Atomics.wait(pauseBuf, 0, 0, ms);
+        const sendMouse = (flags) => {
+          const buf = Buffer.alloc(40);
+          buf.writeUInt32LE(flags, 20);
+          if (!send(1, buf, 40)) mouse(flags, 0, 0, 0, 0);
+        };
+        const fx = Math.round(from.x),
+          fy = Math.round(from.y),
+          tx = Math.round(to.x),
+          ty = Math.round(to.y);
+        const flag = button === "right" ? 8 : button === "middle" ? 32 : 2;
+        if (!move(fx, fy)) throw Error("Windows could not start drag.");
+        pause(20);
+        sendMouse(flag);
+        const steps = Math.max(8, Math.min(30, Math.round(Math.hypot(tx - fx, ty - fy) / 18)));
+        for (let i = 1; i <= steps; i++) {
+          const u = i / steps;
+          move(Math.round(fx + (tx - fx) * u), Math.round(fy + (ty - fy) * u));
+          pause(8);
+        }
+        sendMouse(flag * 2);
+      });
+    },
     scroll: (dy) => held.pointerInput(() => mouse(2048, 0, 0, -dy >>> 0, 0)),
     key: (code, down) => key(code, down),
     type(value) {
