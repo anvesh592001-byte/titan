@@ -246,11 +246,18 @@ function windows() {
     waitForEnterRelease: (options) => waitForEnterRelease(held, options),
     move: (p) =>
       held.pointerInput(() => {
-        if (!move(p.x, p.y)) throw Error("Windows could not move the pointer.");
+        const x = Math.round(p.x),
+          y = Math.round(p.y);
+        if (!move(x, y)) throw Error("Windows could not move the pointer.");
       }),
     click(p, button, count) {
       held.pointerInput(() => {
-        const flag = button === "right" ? 8 : 2;
+        if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) {
+          const x = Math.round(p.x),
+            y = Math.round(p.y);
+          if (!move(x, y)) throw Error("Windows could not move the pointer.");
+        }
+        const flag = button === "right" ? 8 : button === "middle" ? 32 : 2;
         for (let i = 0; i < count; i++) {
           mouse(flag, 0, 0, 0, 0);
           mouse(flag * 2, 0, 0, 0, 0);
