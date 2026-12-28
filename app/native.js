@@ -249,18 +249,32 @@ function windows() {
         const x = Math.round(p.x),
           y = Math.round(p.y);
         if (!move(x, y)) throw Error("Windows could not move the pointer.");
+        const cur = pointerPosition();
+        if (cur.x !== x || cur.y !== y) move(x, y);
       }),
     click(p, button, count) {
       held.pointerInput(() => {
+        const pauseBuf = new Int32Array(new SharedArrayBuffer(4));
+        const pause = (ms) => Atomics.wait(pauseBuf, 0, 0, ms);
+        const sendMouse = (flags) => {
+          const buf = Buffer.alloc(40);
+          // INPUT_MOUSE = 0 (offset 0), dwFlags at offset 20 (x64 alignment).
+          buf.writeUInt32LE(flags, 20);
+          if (!send(1, buf, 40)) mouse(flags, 0, 0, 0, 0);
+        };
         if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) {
           const x = Math.round(p.x),
             y = Math.round(p.y);
           if (!move(x, y)) throw Error("Windows could not move the pointer.");
+          const cur = pointerPosition();
+          if (cur.x !== x || cur.y !== y) move(x, y);
         }
         const flag = button === "right" ? 8 : button === "middle" ? 32 : 2;
         for (let i = 0; i < count; i++) {
-          mouse(flag, 0, 0, 0, 0);
-          mouse(flag * 2, 0, 0, 0, 0);
+          sendMouse(flag);
+          pause(18);
+          sendMouse(flag * 2);
+          if (i < count - 1) pause(60);
         }
       });
     },

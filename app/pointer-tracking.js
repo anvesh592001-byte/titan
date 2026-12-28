@@ -28,10 +28,13 @@ async function glide(
     if (pause > 0) await delay(pause);
     const t = i / frames,
       u = t * t * t * (10 + t * (-15 + 6 * t));
-    const p = {
-      x: Math.round(from.x + dx * u),
-      y: Math.round(from.y + dy * u),
-    };
+    const p =
+      i === frames
+        ? { x: Math.round(to.x), y: Math.round(to.y) }
+        : {
+            x: Math.round(from.x + dx * u),
+            y: Math.round(from.y + dy * u),
+          };
     if (prev.x === p.x && prev.y === p.y) continue;
     await check();
     await move(p);
