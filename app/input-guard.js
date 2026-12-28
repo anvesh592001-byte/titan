@@ -163,6 +163,7 @@ async function waitForRelease(
   {
     signal,
     interrupted,
+    takeoverPause = false,
     delay = require("node:timers/promises").setTimeout,
     now = () => performance.now(),
   },
@@ -178,7 +179,8 @@ async function waitForRelease(
       [1, 2, 4, 5, 6].some((button) => held(button) < 0) ||
       down.some((key) => !remaining.has(key))
     )
-      if (options?.takeoverPause === true) throw Error("Paused · You took control"); else return;
+      if (takeoverPause === true) throw Error("Paused · You took control");
+      return;
     if (!down.length) return;
     remaining = new Set(down);
     await delay(12);
